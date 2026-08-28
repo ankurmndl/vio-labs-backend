@@ -46,6 +46,7 @@ class TestSerializer(serializers.ModelSerializer):
             "code",
             "description",
             "sample_type",
+            "requires_fasting",
             "turnaround_hours",
             "price",
             "is_active",
