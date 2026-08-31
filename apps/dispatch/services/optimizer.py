@@ -2608,91 +2608,163 @@ def optimize_routes(
     # This is implemented using solver implications.
     #
 
+    # solver = routing.solver()
+
+    # for vehicle_id in range(
+    #     num_phlebos
+    # ):
+
+    #     end_index = routing.End(
+    #         vehicle_id
+    #     )
+
+    #     end_time = time_dimension.CumulVar(
+    #         end_index
+    #     )
+
+    #     for booking_index in range(
+    #         num_bookings
+    #     ):
+
+    #         booking_node = (
+    #             first_booking_node
+    #             + booking_index
+    #         )
+
+    #         booking_routing_index = (
+    #             manager.NodeToIndex(
+    #                 booking_node
+    #             )
+    #         )
+
+    #         # Is this booking assigned to this vehicle?
+
+    #         is_on_vehicle = solver.IsEqualCstVar(
+    #             routing.VehicleVar(
+    #                 booking_routing_index
+    #             ),
+    #             vehicle_id,
+    #         )
+
+    #         # Is this booking the FIRST stop after home?
+    #         #
+    #         # Next(start) == booking
+    #         #
+
+    #         is_first_booking = solver.IsEqualCstVar(
+    #             routing.NextVar(
+    #                 routing.Start(vehicle_id)
+    #             ),
+    #             booking_routing_index,
+    #         )
+
+    #         # Both conditions together.
+    #         #
+    #         # This protects against any unexpected vehicle
+    #         # assignment behaviour.
+
+    #         first_collection_on_vehicle = (
+    #             solver.IsEqualCstVar(
+    #                 is_on_vehicle
+    #                 + is_first_booking,
+    #                 2,
+    #             )
+    #         )
+
+    #         booking_start_time = (
+    #             time_dimension.CumulVar(
+    #                 booking_routing_index
+    #             )
+    #         )
+
+    #         # If this booking is first:
+    #         #
+    #         # end_time <= booking_start + 7200
+    #         #
+    #         # Otherwise no restriction is imposed.
+
+    #         solver.Add(
+    #             solver.ConditionalExpression(
+    #                 first_collection_on_vehicle,
+    #                 end_time
+    #                 - booking_start_time
+    #                 <= MAX_SPECIMEN_RETURN_SECONDS,
+    #                 True,
+    #             )
+    #         )
+
+
+    # =========================================================
+    # 2-HOUR SPECIMEN RETURN CONSTRAINT
+    #
+    # A phlebotomist must return to the lab within
+    # MAX_SPECIMEN_RETURN_SECONDS from the FIRST collection.
+    #
+    # We enforce this by constraining:
+    #
+    # route_end_time - first_collection_start_time <= maximum
+    #
+    # Since the first collection is the node immediately after
+    # the vehicle's start node, use an implication constraint.
+    # =========================================================
+
     solver = routing.solver()
 
-    for vehicle_id in range(
-        num_phlebos
-    ):
+    for vehicle_id in range(num_phlebos):
 
-        end_index = routing.End(
-            vehicle_id
-        )
+        start_index = routing.Start(vehicle_id)
+        end_index = routing.End(vehicle_id)
 
-        end_time = time_dimension.CumulVar(
-            end_index
-        )
+        end_time = time_dimension.CumulVar(end_index)
 
-        for booking_index in range(
-            num_bookings
-        ):
+        for booking_index in range(num_bookings):
 
-            booking_node = (
-                first_booking_node
-                + booking_index
+            booking_node = first_booking_node + booking_index
+
+            booking_routing_index = manager.NodeToIndex(
+                booking_node
             )
 
-            booking_routing_index = (
-                manager.NodeToIndex(
-                    booking_node
-                )
+            booking_start_time = time_dimension.CumulVar(
+                booking_routing_index
             )
 
-            # Is this booking assigned to this vehicle?
-
-            is_on_vehicle = solver.IsEqualCstVar(
-                routing.VehicleVar(
-                    booking_routing_index
-                ),
-                vehicle_id,
-            )
-
-            # Is this booking the FIRST stop after home?
-            #
-            # Next(start) == booking
-            #
-
+            # 1 when this booking is the first stop for
+            # this phlebotomist, otherwise 0.
             is_first_booking = solver.IsEqualCstVar(
-                routing.NextVar(
-                    routing.Start(vehicle_id)
-                ),
+                routing.NextVar(start_index),
                 booking_routing_index,
             )
 
-            # Both conditions together.
+            # -------------------------------------------------
+            # Conditional constraint:
             #
-            # This protects against any unexpected vehicle
-            # assignment behaviour.
-
-            first_collection_on_vehicle = (
-                solver.IsEqualCstVar(
-                    is_on_vehicle
-                    + is_first_booking,
-                    2,
-                )
-            )
-
-            booking_start_time = (
-                time_dimension.CumulVar(
-                    booking_routing_index
-                )
-            )
-
-            # If this booking is first:
+            # IF booking is the first stop:
             #
-            # end_time <= booking_start + 7200
+            # end_time <= booking_start_time + MAX_RETURN_TIME
             #
-            # Otherwise no restriction is imposed.
+            # Big-M formulation:
+            #
+            # end_time - booking_start_time
+            # <= MAX_RETURN_TIME + M * (1 - is_first_booking)
+            #
+            # When is_first_booking = 1:
+            # normal constraint applies.
+            #
+            # When is_first_booking = 0:
+            # constraint is relaxed.
+            # -------------------------------------------------
+
+            BIG_M = 24 * 60 * 60
 
             solver.Add(
-                solver.ConditionalExpression(
-                    first_collection_on_vehicle,
-                    end_time
-                    - booking_start_time
-                    <= MAX_SPECIMEN_RETURN_SECONDS,
-                    True,
+                end_time - booking_start_time
+                <= (
+                    MAX_SPECIMEN_RETURN_SECONDS
+                    + BIG_M * (1 - is_first_booking)
                 )
             )
-
+            
     # =========================================================
     # WORKLOAD BALANCING
     #
