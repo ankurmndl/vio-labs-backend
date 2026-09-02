@@ -1,6 +1,6 @@
 from django.urls import path
 
-from .views import dashboard, lab_dashboard, platform_users
+from .views import dashboard, lab_dashboard, platform_users, platform_user_detail
 
 
 urlpatterns = [
@@ -21,4 +21,10 @@ urlpatterns = [
         platform_users,
         name="platform-users",
     ),
+
+    path(
+    "users/<uuid:user_id>/",
+    platform_user_detail,
+    name="platform-user-detail",
+),
 ]

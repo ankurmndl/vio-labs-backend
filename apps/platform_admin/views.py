@@ -247,3 +247,68 @@ def platform_users(request):
         )
 
     return Response(user_data)
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def platform_user_detail(request, user_id):
+
+    if not request.user.is_superuser:
+        return Response(
+            {
+                "detail": (
+                    "You do not have permission to access "
+                    "platform user details."
+                )
+            },
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    try:
+        user = (
+            User.objects
+            .select_related("lab")
+            .get(id=user_id)
+        )
+
+    except User.DoesNotExist:
+        return Response(
+            {
+                "detail": "User not found."
+            },
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    return Response(
+        {
+            "id": str(user.id),
+            "email": user.email,
+            "first_name": user.first_name,
+            "last_name": user.last_name,
+            "phone": user.phone,
+            "role": user.role,
+            "is_active": user.is_active,
+            "is_superuser": user.is_superuser,
+            "created_at": user.created_at,
+            "updated_at": user.updated_at,
+
+            "lab": (
+                {
+                    "id": str(user.lab.id),
+                    "name": user.lab.name,
+                    "code": user.lab.code,
+                }
+                if user.lab
+                else None
+            ),
+
+            "phlebotomist_profile": (
+                {
+                    "home_address": user.phlebotomist_profile.home_address,
+                    "home_latitude": user.phlebotomist_profile.home_latitude,
+                    "home_longitude": user.phlebotomist_profile.home_longitude,
+                }
+                if hasattr(user, "phlebotomist_profile")
+                else None
+            ),
+        }
+    )
