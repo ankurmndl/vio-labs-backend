@@ -278,12 +278,14 @@ class UserCreateSerializer(serializers.ModelSerializer):
             "role",
             "lab",
             "home_address",
+            "is_superuser",
             "home_latitude",
             "home_longitude",
         ]
 
         read_only_fields = [
             "id",
+            "is_superuser",
         ]
 
     def create(self, validated_data):
