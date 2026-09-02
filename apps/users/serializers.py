@@ -198,6 +198,7 @@ class UserSerializer(serializers.ModelSerializer):
             "role",
             "lab",
             "is_active",
+            "is_superuser",
             "phlebotomist_profile",
             "created_at",
             "updated_at",
@@ -210,6 +211,7 @@ class UserSerializer(serializers.ModelSerializer):
             "role",
             "lab",
             "is_active",
+            "is_superuser",
         ]
 
     def update(self, instance, validated_data):
@@ -278,14 +280,12 @@ class UserCreateSerializer(serializers.ModelSerializer):
             "role",
             "lab",
             "home_address",
-            "is_superuser",
             "home_latitude",
             "home_longitude",
         ]
 
         read_only_fields = [
             "id",
-            "is_superuser",
         ]
 
     def create(self, validated_data):
