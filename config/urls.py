@@ -20,6 +20,7 @@ urlpatterns = [
     path("api/", include("apps.reports.urls")),
     path("api/", include("apps.tests.urls")),
     path("api/dispatch/", include("apps.dispatch.urls")),
+    path("api/platform/", include("apps.platform_admin.urls")),
 ]
 
 if settings.DEBUG:

@@ -230,6 +230,7 @@ INSTALLED_APPS = [
     "apps.reports",
     "apps.tests",
     "apps.dispatch",
+    "apps.platform_admin",
 ]
 
 
