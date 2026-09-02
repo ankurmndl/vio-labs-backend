@@ -194,3 +194,56 @@ def lab_dashboard(request, lab_id):
             "last_activity": last_activity,
         }
     )
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def platform_users(request):
+
+    # Platform access only
+    if not request.user.is_superuser:
+        return Response(
+            {
+                "detail": (
+                    "You do not have permission to access "
+                    "platform users."
+                )
+            },
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    users = (
+        User.objects
+        .select_related("lab")
+        .order_by("-created_at")
+    )
+
+    user_data = []
+
+    for user in users:
+        user_data.append(
+            {
+                "id": str(user.id),
+                "email": user.email,
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+                "phone": user.phone,
+                "role": user.role,
+                "is_active": user.is_active,
+                "is_superuser": user.is_superuser,
+
+                "lab": (
+                    {
+                        "id": str(user.lab.id),
+                        "name": user.lab.name,
+                        "code": user.lab.code,
+                    }
+                    if user.lab
+                    else None
+                ),
+
+                "created_at": user.created_at,
+                "updated_at": user.updated_at,
+            }
+        )
+
+    return Response(user_data)
