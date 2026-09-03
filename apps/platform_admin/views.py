@@ -312,3 +312,73 @@ def platform_user_detail(request, user_id):
             ),
         }
     )
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def platform_bookings(request):
+
+    if not request.user.is_superuser:
+        return Response(
+            {
+                "detail": (
+                    "You do not have permission to access "
+                    "platform bookings."
+                )
+            },
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    bookings = (
+        Booking.objects
+        .select_related(
+            "lab",
+            "patient",
+        )
+        .order_by("-created_at")
+    )
+
+    data = []
+
+    for booking in bookings:
+        data.append(
+            {
+                "id": str(booking.id),
+
+                "lab": (
+                    {
+                        "id": str(booking.lab.id),
+                        "name": booking.lab.name,
+                        "code": booking.lab.code,
+                    }
+                    if booking.lab
+                    else None
+                ),
+
+                "patient": (
+                    {
+                        "id": str(booking.patient.id),
+                        "name": (
+                            f"{booking.patient.first_name} "
+                            f"{booking.patient.last_name}"
+                        ).strip(),
+                        "phone": getattr(
+                            booking.patient,
+                            "phone",
+                            "",
+                        ),
+                    }
+                    if booking.patient
+                    else None
+                ),
+
+                "status": booking.status,
+
+                "created_at": booking.created_at,
+
+                # Add test count without exposing unnecessary
+                # booking internals to the platform UI.
+                "tests_count": booking.booking_tests.count(),
+            }
+        )
+
+    return Response(data)
