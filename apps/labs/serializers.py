@@ -216,7 +216,7 @@ class LabRegistrationSerializer(serializers.Serializer):
 
     # LAB DETAILS
     name = serializers.CharField(max_length=255)
-    code = serializers.CharField(max_length=50)
+    # code = serializers.CharField(max_length=50)
 
     address = serializers.CharField(
         required=False,
